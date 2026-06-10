@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Smart Ticket Classifier</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0f14;
+      --surface: #151820;
+      --surface2: #1c2030;
+      --border: #252a3a;
+      --accent: #4f7cff;
+      --accent-glow: rgba(79,124,255,0.15);
+      --text: #e8eaf0;
+      --text-dim: #7a82a0;
+      --urgent-high: #ff4d6a;
+      --urgent-high-bg: rgba(255,77,106,0.08);
+      --urgent-med: #ffb347;
+      --urgent-med-bg: rgba(255,179,71,0.08);
+      --urgent-low: #3ecf8e;
+      --urgent-low-bg: rgba(62,207,142,0.08);
+      --mono: 'JetBrains Mono', monospace;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      padding: 0;
+    }
+
+    /* HEADER */
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 20px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-icon {
+      width: 36px;
+      height: 36px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .logo-text {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+    }
+
+    .logo-sub {
+      font-size: 11px;
+      color: var(--text-dim);
+      font-family: var(--mono);
+      margin-top: 1px;
+    }
+
+    .header-badge {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--accent);
+      background: var(--accent-glow);
+      border: 1px solid rgba(79,124,255,0.3);
+      padding: 4px 10px;
+      border-radius: 20px;
+    }
+
+    /* HERO */
+    .hero {
+      padding: 60px 40px 40px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .hero-eyebrow {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--accent);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+
+    .hero h1 {
+      font-size: 42px;
+      font-weight: 700;
+      letter-spacing: -1.5px;
+      line-height: 1.1;
+      margin-bottom: 16px;
+    }
+
+    .hero h1 span {
+      color: var(--accent);
+    }
+
+    .hero p {
+      font-size: 15px;
+      color: var(--text-dim);
+      line-height: 1.7;
+      max-width: 520px;
+    }
+
+    /* MAIN LAYOUT */
+    .main {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 0 40px 80px;
+    }
+
+    /* TICKETS SECTION */
+    .section-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-dim);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .tickets-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 28px;
+    }
+
+    .ticket-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 20px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      position: relative;
+    }
+
+    .ticket-card:hover {
+      border-color: rgba(79,124,255,0.4);
+      background: var(--surface2);
+    }
+
+    .ticket-card.selected {
+      border-color: var(--accent);
+      background: var(--surface2);
+    }
+
+    .ticket-card.selected::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: var(--accent);
+      border-radius: 10px 0 0 10px;
+    }
+
+    .ticket-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .ticket-info { flex: 1; min-width: 0; }
+
+    .ticket-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .ticket-sender {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .ticket-time {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    .ticket-subject {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ticket-preview {
+      font-size: 12px;
+      color: var(--text-dim);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ANALYZE BUTTON */
+    .analyze-btn {
+      width: 100%;
+      padding: 16px;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: 'Inter', sans-serif;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 40px;
+    }
+
+    .analyze-btn:hover { opacity: 0.9; }
+    .analyze-btn:active { transform: scale(0.99); }
+    .analyze-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* RESULTS */
+    .results-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .result-card {
+      border-radius: 10px;
+      padding: 20px 24px;
+      border: 1px solid;
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-card.alta {
+      background: var(--urgent-high-bg);
+      border-color: rgba(255,77,106,0.25);
+    }
+
+    .result-card.media {
+      background: var(--urgent-med-bg);
+      border-color: rgba(255,179,71,0.25);
+    }
+
+    .result-card.baja {
+      background: var(--urgent-low-bg);
+      border-color: rgba(62,207,142,0.25);
+    }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .result-sender {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .result-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .badge {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 500;
+      padding: 3px 8px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .badge-urgency-alta { background: rgba(255,77,106,0.2); color: var(--urgent-high); }
+    .badge-urgency-media { background: rgba(255,179,71,0.2); color: var(--urgent-med); }
+    .badge-urgency-baja { background: rgba(62,207,142,0.2); color: var(--urgent-low); }
+    .badge-category { background: var(--surface2); color: var(--text-dim); }
+
+    .result-summary {
+      font-size: 13px;
+      color: var(--text);
+      line-height: 1.6;
+      margin-bottom: 12px;
+    }
+
+    .result-action {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      background: rgba(255,255,255,0.04);
+      border-radius: 6px;
+      padding: 10px 12px;
+    }
+
+    .action-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+      padding-top: 1px;
+    }
+
+    .action-text {
+      font-size: 12px;
+      color: var(--text-dim);
+      line-height: 1.5;
+    }
+
+    /* EMPTY STATE */
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-dim);
+      font-size: 13px;
+      display: none;
+    }
+
+    /* PROCESSING STATE */
+    .processing-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .processing-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .processing-text {
+      font-size: 13px;
+      color: var(--text-dim);
+      font-family: var(--mono);
+    }
+
+    @media (max-width: 600px) {
+      header { padding: 16px 20px; }
+      .hero { padding: 40px 20px 28px; }
+      .hero h1 { font-size: 28px; }
+      .main { padding: 0 20px 60px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    <div>
+      <div class="logo-text">Smart Ticket Classifier</div>
+      <div class="logo-sub">powered by Claude AI</div>
+    </div>
+  </div>
+  <div class="header-badge">v1.0.0 · FastAPI</div>
+</header>
+
+<div class="hero">
+  <div class="hero-eyebrow">AI-powered support triage</div>
+  <h1>Clasifica tickets<br><span>en segundos.</span></h1>
+  <p>Selecciona los tickets que quieres analizar y la IA los clasifica por urgencia, categoría y acción recomendada — sin intervención manual.</p>
+</div>
+
+<div class="main">
+
+  <div class="section-label">Bandeja de entrada</div>
+
+  <div class="tickets-grid" id="ticketsGrid"></div>
+
+  <button class="analyze-btn" id="analyzeBtn" onclick="analyzeAll()">
+    <div class="btn-spinner" id="spinner"></div>
+    <span id="btnText">Analizar tickets seleccionados</span>
+  </button>
+
+  <div class="section-label" id="resultsLabel" style="display:none">Resultados</div>
+  <div class="results-grid" id="resultsGrid"></div>
+
+</div>
+
+<script>
+  const TICKETS = [
+    {
+      id: 1,
+      emoji: "👤",
+      sender: "carlos.garcia@empresa.com",
+      subject: "No puedo acceder a mi cuenta — reunión en 1 hora",
+      preview: "Llevo desde esta mañana intentando entrar y me dice que mi contraseña es incorrecta...",
+      body: "Buenos días, llevo desde esta mañana intentando entrar a mi cuenta y me dice que mi contraseña es incorrecta. Ya la he cambiado dos veces y sigue sin funcionar. Tengo una reunión importante con un cliente en menos de una hora y necesito acceder urgentemente a mis archivos. Por favor ayúdenme lo antes posible.",
+      time: "09:14"
+    },
+    {
+      id: 2,
+      emoji: "👤",
+      sender: "laura.martinez@cliente.es",
+      subject: "Pregunta sobre mi factura de marzo",
+      preview: "Hola, quería consultar un cargo que aparece en mi factura del mes pasado...",
+      body: "Hola, quería consultar un cargo que aparece en mi factura del mes pasado que no reconozco. Son 29€ bajo el concepto 'servicio premium' pero yo nunca lo contraté. ¿Podrían revisarlo? No hay urgencia, solo quiero entenderlo. Gracias.",
+      time: "10:32"
+    },
+    {
+      id: 3,
+      emoji: "👤",
+      sender: "pedro.alonso@negocios.com",
+      subject: "El sistema lleva 2 horas caído — perdiendo ventas",
+      preview: "URGENTE: Ninguno de mis empleados puede procesar pagos desde esta mañana...",
+      body: "URGENTE: Ninguno de mis empleados puede procesar pagos desde esta mañana. El sistema da error 503 en todos los terminales. Llevamos más de 2 horas sin poder cobrar a clientes y estamos perdiendo ventas. Necesito solución inmediata o voy a tener que escalar esto a dirección.",
+      time: "11:05"
+    },
+    {
+      id: 4,
+      emoji: "👤",
+      sender: "ana.ruiz@startup.io",
+      subject: "¿Cómo exporto mis datos en CSV?",
+      preview: "Buenas tardes, estoy intentando exportar el historial de transacciones...",
+      body: "Buenas tardes, estoy intentando exportar el historial de transacciones de los últimos 6 meses en formato CSV pero no encuentro la opción en el panel. ¿Existe esa funcionalidad? Si no, ¿cuándo estará disponible? Gracias.",
+      time: "12:48"
+    },
+    {
+      id: 5,
+      emoji: "👤",
+      sender: "roberto.vega@corp.es",
+      subject: "Queja formal — atención recibida ayer",
+      preview: "Ayer estuve más de 40 minutos esperando respuesta del soporte y nunca llegó...",
+      body: "Ayer estuve más de 40 minutos esperando respuesta del soporte telefónico y nunca llegó. Tuve que colgar para atender otras cosas. Es la segunda vez que me pasa en un mes. Quiero dejar constancia formal de esta queja y que se me confirme que será tratada.",
+      time: "13:20"
+    }
+  ];
+
+  let selected = new Set([0,1,2,3,4]);
+
+  function renderTickets() {
+    const grid = document.getElementById('ticketsGrid');
+    grid.innerHTML = TICKETS.map((t, i) => `
+      <div class="ticket-card ${selected.has(i) ? 'selected' : ''}" onclick="toggleTicket(${i})">
+        <div class="ticket-avatar">${t.emoji}</div>
+        <div class="ticket-info">
+          <div class="ticket-header">
+            <span class="ticket-sender">${t.sender}</span>
+            <span class="ticket-time">${t.time}</span>
+          </div>
+          <div class="ticket-subject">${t.subject}</div>
+          <div class="ticket-preview">${t.preview}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function toggleTicket(i) {
+    if (selected.has(i)) selected.delete(i);
+    else selected.add(i);
+    renderTickets();
+    updateBtn();
+  }
+
+  function updateBtn() {
+    const btn = document.getElementById('btnText');
+    const n = selected.size;
+    btn.textContent = n === 0
+      ? 'Selecciona al menos un ticket'
+      : `Analizar ${n} ticket${n > 1 ? 's' : ''} seleccionado${n > 1 ? 's' : ''}`;
+    document.getElementById('analyzeBtn').disabled = n === 0;
+  }
+
+  function showProcessing(tickets) {
+    const grid = document.getElementById('resultsGrid');
+    document.getElementById('resultsLabel').style.display = 'flex';
+    grid.innerHTML = tickets.map(t => `
+      <div class="processing-row">
+        <div class="processing-dot"></div>
+        <div class="processing-text">Analizando: ${t.subject.substring(0,50)}...</div>
+      </div>
+    `).join('');
+  }
+
+  function urgencyClass(u) {
+    if (!u) return 'baja';
+    const v = u.toLowerCase();
+    if (v.includes('alta') || v.includes('high')) return 'alta';
+    if (v.includes('media') || v.includes('med')) return 'media';
+    return 'baja';
+  }
+
+  function categoryLabel(c) {
+    if (!c) return 'consulta';
+    return c.replace(/_/g, ' ').toLowerCase();
+  }
+
+  async function analyzeAll() {
+    const toAnalyze = [...selected].map(i => TICKETS[i]);
+    if (toAnalyze.length === 0) return;
+
+    const btn = document.getElementById('analyzeBtn');
+    const spinner = document.getElementById('spinner');
+    const btnText = document.getElementById('btnText');
+
+    btn.disabled = true;
+    spinner.style.display = 'block';
+    btnText.textContent = 'Analizando con IA...';
+
+    showProcessing(toAnalyze);
+
+    const results = [];
+
+    for (const ticket of toAnalyze) {
+      try {
+        const res = await fetch('/analizar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            asunto: ticket.subject,
+            cuerpo: ticket.body,
+            remitente: ticket.sender
+          })
+        });
+        const data = await res.json();
+        results.push({ ticket, data, ok: true });
+      } catch (e) {
+        results.push({ ticket, data: null, ok: false });
+      }
+    }
+
+    renderResults(results);
+
+    btn.disabled = false;
+    spinner.style.display = 'none';
+    updateBtn();
+  }
+
+  function renderResults(results) {
+    const grid = document.getElementById('resultsGrid');
+    document.getElementById('resultsLabel').style.display = 'flex';
+
+    const sorted = [...results].sort((a, b) => {
+      const order = { alta: 0, media: 1, baja: 2 };
+      const ua = urgencyClass(a.data?.urgencia);
+      const ub = urgencyClass(b.data?.urgencia);
+      return (order[ua] ?? 2) - (order[ub] ?? 2);
+    });
+
+    grid.innerHTML = sorted.map(({ ticket, data, ok }) => {
+      if (!ok || !data) return `
+        <div class="result-card baja">
+          <div class="result-header">
+            <span class="result-sender">${ticket.sender}</span>
+          </div>
+          <div class="result-summary" style="color:var(--urgent-high)">Error al analizar este ticket.</div>
+        </div>
+      `;
+
+      const uc = urgencyClass(data.urgencia);
+      return `
+        <div class="result-card ${uc}">
+          <div class="result-header">
+            <span class="result-sender">${ticket.sender}</span>
+            <div class="result-badges">
+              <span class="badge badge-urgency-${uc}">${data.urgencia || uc}</span>
+              <span class="badge badge-category">${categoryLabel(data.categoria)}</span>
+            </div>
+          </div>
+          <div class="result-summary">${data.resumen || '—'}</div>
+          <div class="result-action">
+            <span class="action-label">Acción</span>
+            <span class="action-text">${data.accion_sugerida || '—'}</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  renderTickets();
+  updateBtn();
+</script>
+</body>
+</html>
